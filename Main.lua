@@ -28,6 +28,58 @@ local crosshair = Crosshair.new(manager, settings.Crosshair)
 local fov = FOVCircle.new(manager, settings.FOV)
 
 local window = Library:CreateWindow({Title = "Oxide", GuiName = "Oxide", Size = UDim2.fromOffset(720, 500), LoadingAnimation = true})
+local screenPreview = {}
+local previewGui
+
+local function buildScreenPreview()
+    previewGui = Instance.new("Folder")
+    previewGui.Name = "OxideCornerPreview"
+    previewGui.Parent = window.ScreenGui
+    for index = 1, 4 do
+        local segment = Instance.new("Frame")
+        segment.Name = "RoundedSegment" .. index
+        segment.BorderSizePixel = 0
+        segment.BackgroundColor3 = settings.Corners.Color
+        segment.BackgroundTransparency = 1
+        segment.Visible = false
+        segment.ZIndex = 80
+        segment.Parent = previewGui
+        local radius = Instance.new("UICorner")
+        radius.CornerRadius = UDim.new(1, 0)
+        radius.Parent = segment
+        screenPreview[index] = segment
+    end
+end
+
+local function updateScreenPreview(now)
+    if not previewGui then return end
+    local camera = workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
+    local width, height, radius = 180, 240, settings.Corners.Radius
+    local left = viewport.X * 0.5 - width * 0.5
+    local top = viewport.Y * 0.5 - height * 0.5
+    local length = settings.Corners.Length
+    local pulse = settings.Corners.Animated and (math.sin(now * settings.Corners.AnimationSpeed) + 1) * 0.5 or 0.5
+    if settings.Corners.AnimationMode == "InOut" then length = length * (0.55 + pulse * 0.75) end
+    local phase = settings.Corners.AnimationMode == "Clockwise" and now * settings.Corners.AnimationSpeed * 4 or 0
+    local sides = {
+        {x = left + radius, y = top, w = length, h = 3},
+        {x = left + width - radius - length, y = top + height - 3, w = length, h = 3},
+        {x = left + width - 3, y = top + radius, w = 3, h = length},
+        {x = left, y = top + height - radius - length, w = 3, h = length},
+    }
+    for index, segment in ipairs(screenPreview) do
+        local data = sides[index]
+        local offset = settings.Corners.AnimationMode == "Clockwise" and math.sin(phase + index * math.pi * 0.5) * 3 or 0
+        segment.Position = UDim2.fromOffset(data.x + (index > 2 and offset or 0), data.y + (index <= 2 and offset or 0))
+        segment.Size = UDim2.fromOffset(data.w, data.h)
+        segment.BackgroundColor3 = settings.Corners.Color
+        segment.BackgroundTransparency = 1 - settings.Corners.Transparency
+        segment.Visible = settings.Corners.Preview
+    end
+end
+
+buildScreenPreview()
 local combat = window:AddTab({Name = "Combat", Icon = "combat", Subtitle = "Authorized camera assistance"})
 local visuals = window:AddTab({Name = "Visuals", Icon = "visuals", Subtitle = "Drawing-only rendering"})
 local settingsTab = window:AddTab({Name = "Settings", Icon = "settings", Subtitle = "Interface and preferences"})
@@ -77,14 +129,11 @@ manager:Bind(function(now)
     crosshair:Update(os.clock())
     fov:Update()
     if settings.Corners.Enabled and settings.Corners.Preview then
-        local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
-        corners:Update({
-            X = viewport.X * 0.5 - 90,
-            Y = viewport.Y * 0.5 - 120,
-            W = 180,
-            H = 240,
-        }, os.clock())
+        updateScreenPreview(os.clock())
+        corners:SetVisible(false)
+        return
     else
+        updateScreenPreview(os.clock())
         -- Target acquisition is deliberately kept external to this renderer.
         corners:SetVisible(false)
     end
