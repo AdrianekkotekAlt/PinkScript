@@ -16,7 +16,7 @@ Library:SetTheme({
 
 local settings = {
     ESP = {Enabled = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 0.85, ShowNames = true, ShowDistance = true},
-    Corners = {Enabled = true, Preview = false, AnimationMode = "InOut", Color = Color3.fromRGB(244, 123, 174), Transparency = 1, Thickness = 2, Length = 12, Animated = true, AnimationSpeed = 4},
+    Corners = {Enabled = true, Preview = false, AnimationMode = "InOut", Color = Color3.fromRGB(244, 123, 174), Transparency = 1, Thickness = 2, Length = 28, Radius = 18, Animated = true, AnimationSpeed = 4},
     Crosshair = {Enabled = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 1, Size = 7, Gap = 4, Thickness = 1, CenterDot = false, Animated = false, AnimationSpeed = 4},
     FOV = {Enabled = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 0.7, Radius = 120, Thickness = 1},
 }
@@ -46,7 +46,8 @@ local targetPage = visuals:AddSubTab("Target")
 targetPage:AddToggle({Name = "Corner preview", Description = "Shows animated corners at screen center", Flag = "CornerPreview", Default = false, Callback = function(v) settings.Corners.Preview = v end})
 targetPage:AddToggle({Name = "Animated corners", Flag = "CornerAnimation", Default = true, Callback = function(v) settings.Corners.Animated = v end})
 targetPage:AddDropdown({Name = "Animation mode", Flag = "CornerAnimationMode", Options = {"InOut", "Clockwise"}, Default = "InOut", Callback = function(v) settings.Corners.AnimationMode = v end})
-targetPage:AddSlider({Name = "Corner length", Flag = "CornerLength", Min = 4, Max = 32, Default = 12, Callback = function(v) settings.Corners.Length = v end})
+targetPage:AddSlider({Name = "Corner length", Flag = "CornerLength", Min = 4, Max = 80, Default = 28, Callback = function(v) settings.Corners.Length = v end})
+targetPage:AddSlider({Name = "Border radius", Flag = "CornerRadius", Min = 2, Max = 60, Default = 18, Callback = function(v) settings.Corners.Radius = v end})
 targetPage:AddSlider({Name = "Animation speed", Flag = "CornerSpeed", Min = 1, Max = 10, Default = 4, Callback = function(v) settings.Corners.AnimationSpeed = v end})
 
 local crosshairPage = visuals:AddSubTab("Crosshair")
