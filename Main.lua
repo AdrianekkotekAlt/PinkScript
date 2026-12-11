@@ -36,18 +36,27 @@ local function buildScreenPreview()
     previewGui.Name = "OxideCornerPreview"
     previewGui.Parent = window.ScreenGui
     for index = 1, 4 do
-        local segment = Instance.new("Frame")
-        segment.Name = "RoundedSegment" .. index
-        segment.BorderSizePixel = 0
-        segment.BackgroundColor3 = settings.Corners.Color
-        segment.BackgroundTransparency = 1
-        segment.Visible = false
-        segment.ZIndex = 80
-        segment.Parent = previewGui
-        local radius = Instance.new("UICorner")
-        radius.CornerRadius = UDim.new(1, 0)
-        radius.Parent = segment
-        screenPreview[index] = segment
+        local group = Instance.new("Frame")
+        group.Name = "RoundedCorner" .. index
+        group.BorderSizePixel = 0
+        group.BackgroundTransparency = 1
+        group.Visible = false
+        group.ZIndex = 80
+        group.Parent = previewGui
+        local horizontal = Instance.new("Frame")
+        local vertical = Instance.new("Frame")
+        local join = Instance.new("Frame")
+        for _, piece in ipairs({horizontal, vertical, join}) do
+            piece.BorderSizePixel = 0
+            piece.BackgroundColor3 = settings.Corners.Color
+            piece.BackgroundTransparency = 1
+            piece.ZIndex = 81
+            piece.Parent = group
+            local radius = Instance.new("UICorner")
+            radius.CornerRadius = UDim.new(1, 0)
+            radius.Parent = piece
+        end
+        screenPreview[index] = {Group = group, Horizontal = horizontal, Vertical = vertical, Join = join}
     end
 end
 
@@ -62,20 +71,33 @@ local function updateScreenPreview(now)
     local pulse = settings.Corners.Animated and (math.sin(now * settings.Corners.AnimationSpeed) + 1) * 0.5 or 0.5
     if settings.Corners.AnimationMode == "InOut" then length = length * (0.55 + pulse * 0.75) end
     local phase = settings.Corners.AnimationMode == "Clockwise" and now * settings.Corners.AnimationSpeed * 4 or 0
-    local sides = {
-        {x = left + radius, y = top, w = length, h = 3},
-        {x = left + width - radius - length, y = top + height - 3, w = length, h = 3},
-        {x = left + width - 3, y = top + radius, w = 3, h = length},
-        {x = left, y = top + height - radius - length, w = 3, h = length},
+    local corners = {
+        {x = left, y = top, sx = 1, sy = 1},
+        {x = left + width, y = top, sx = -1, sy = 1},
+        {x = left + width, y = top + height, sx = -1, sy = -1},
+        {x = left, y = top + height, sx = 1, sy = -1},
     }
-    for index, segment in ipairs(screenPreview) do
-        local data = sides[index]
+    local thickness = 4
+    for index, corner in ipairs(corners) do
+        local parts = screenPreview[index]
         local offset = settings.Corners.AnimationMode == "Clockwise" and math.sin(phase + index * math.pi * 0.5) * 3 or 0
-        segment.Position = UDim2.fromOffset(data.x + (index > 2 and offset or 0), data.y + (index <= 2 and offset or 0))
-        segment.Size = UDim2.fromOffset(data.w, data.h)
-        segment.BackgroundColor3 = settings.Corners.Color
-        segment.BackgroundTransparency = 1 - settings.Corners.Transparency
-        segment.Visible = settings.Corners.Preview
+        parts.Group.Position = UDim2.fromOffset(corner.x + (corner.sx == -1 and -width or 0), corner.y + (corner.sy == -1 and -height or 0))
+        parts.Group.Size = UDim2.fromOffset(width, height)
+        local horizontalPosition = UDim2.fromOffset(corner.sx == 1 and radius or width - radius - length, corner.sy == 1 and radius - thickness * 0.5 or height - radius - thickness * 0.5)
+        parts.Horizontal.Size = UDim2.fromOffset(length, thickness)
+        local verticalPosition = UDim2.fromOffset(corner.sx == 1 and radius - thickness * 0.5 or width - radius - thickness * 0.5, corner.sy == 1 and radius or height - radius - length)
+        parts.Vertical.Size = UDim2.fromOffset(thickness, length)
+        local joinPosition = UDim2.fromOffset(corner.sx == 1 and radius - thickness * 0.5 or width - radius - thickness * 0.5, corner.sy == 1 and radius - thickness * 0.5 or height - radius - thickness * 0.5)
+        parts.Join.Size = UDim2.fromOffset(thickness, thickness)
+        local delta = UDim2.fromOffset(corner.sx * offset, corner.sy * offset)
+        parts.Horizontal.Position = horizontalPosition + delta
+        parts.Vertical.Position = verticalPosition + delta
+        parts.Join.Position = joinPosition + delta
+        for _, piece in ipairs({parts.Horizontal, parts.Vertical, parts.Join}) do
+            piece.BackgroundColor3 = settings.Corners.Color
+            piece.BackgroundTransparency = 1 - settings.Corners.Transparency
+        end
+        parts.Group.Visible = settings.Corners.Preview
     end
 end
 
