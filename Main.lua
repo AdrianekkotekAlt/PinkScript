@@ -1,11 +1,11 @@
 -- Oxide entry point. Put the supplied UI library in this folder as Library.lua
 -- (returning the Library table) before loading this file.
 local Library = require(script.Parent.Library)
-local DrawingManager = require(script.Parent.DrawingManager)
-local PlayerESP = require(script.Parent.PlayerESP)
-local TargetCorners = require(script.Parent.TargetCorners)
-local Crosshair = require(script.Parent.Crosshair)
-local FOVCircle = require(script.Parent.FOVCircle)
+local DrawingManager = require(script.Parent.DrawingSystem.DrawingManager)
+local PlayerESP = require(script.Parent.DrawingSystem.PlayerESP)
+local TargetCorners = require(script.Parent.DrawingSystem.TargetCorners)
+local Crosshair = require(script.Parent.DrawingSystem.Crosshair)
+local FOVCircle = require(script.Parent.DrawingSystem.FOVCircle)
 
 Library:SetTheme({
     WindowBg = Color3.fromRGB(16, 16, 20), CardBg = Color3.fromRGB(25, 25, 31),
@@ -16,7 +16,7 @@ Library:SetTheme({
 
 local settings = {
     ESP = {Enabled = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 0.85, ShowNames = true, ShowDistance = true},
-    Corners = {Enabled = true, Color = Color3.fromRGB(244, 123, 174), Transparency = 1, Thickness = 2, Length = 12, Animated = true, AnimationSpeed = 4},
+    Corners = {Enabled = true, Preview = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 1, Thickness = 2, Length = 12, Animated = true, AnimationSpeed = 4},
     Crosshair = {Enabled = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 1, Size = 7, Gap = 4, Thickness = 1, CenterDot = false, Animated = false, AnimationSpeed = 4},
     FOV = {Enabled = false, Color = Color3.fromRGB(244, 123, 174), Transparency = 0.7, Radius = 120, Thickness = 1},
 }
@@ -43,6 +43,7 @@ visualPage:AddToggle({Name = "Distance", Flag = "ESPDistance", Default = true, C
 visualPage:AddColorPicker({Name = "ESP Color", Flag = "ESPColor", Default = settings.ESP.Color, Callback = function(v) settings.ESP.Color = v end})
 
 local targetPage = visuals:AddSubTab("Target")
+targetPage:AddToggle({Name = "Corner preview", Description = "Shows animated corners at screen center", Flag = "CornerPreview", Default = false, Callback = function(v) settings.Corners.Preview = v end})
 targetPage:AddToggle({Name = "Animated corners", Flag = "CornerAnimation", Default = true, Callback = function(v) settings.Corners.Animated = v end})
 targetPage:AddSlider({Name = "Corner length", Flag = "CornerLength", Min = 4, Max = 32, Default = 12, Callback = function(v) settings.Corners.Length = v end})
 targetPage:AddSlider({Name = "Animation speed", Flag = "CornerSpeed", Min = 1, Max = 10, Default = 4, Callback = function(v) settings.Corners.AnimationSpeed = v end})
@@ -73,8 +74,18 @@ manager:Bind(function(now)
     esp:Update()
     crosshair:Update(os.clock())
     fov:Update()
-    -- Target acquisition is deliberately kept external to this renderer.
-    corners:SetVisible(false)
+    if settings.Corners.Enabled and settings.Corners.Preview then
+        local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800, 600)
+        corners:Update({
+            X = viewport.X * 0.5 - 90,
+            Y = viewport.Y * 0.5 - 120,
+            W = 180,
+            H = 240,
+        }, os.clock())
+    else
+        -- Target acquisition is deliberately kept external to this renderer.
+        corners:SetVisible(false)
+    end
 end)
 
 return {Library = Library, Manager = manager, Settings = settings, Destroy = function() manager:Destroy(); window:Destroy() end}
